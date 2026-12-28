@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orbitrek: Grabnik – Kraków</title>
+<meta name="claude:search" content="Wyzwanie na orbitreku z Grabnika do Krakowa dla dwóch osób. Wybierasz osobę, odhaczasz odcinki i widzisz postęp na uproszczonej mapie Polski. Licznik kilometrów i lista 68 etapów.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#177a52">
+<style>
+:root{--bg:#f4f6f1;--card:#fff;--tx:#1c2420;--mut:#66716a;--line:#d8ded6;--a:#177a52;--b:#b4521f;--c:var(--a);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111613;--card:#1a211d;--tx:#e7eee9;--mut:#9aa89f;--line:#2d3832;--a:#4cc28e;--b:#f08c55;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#111613;--card:#1a211d;--tx:#e7eee9;--mut:#9aa89f;--line:#2d3832;--a:#4cc28e;--b:#f08c55;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:1rem}
+h1{font-size:1.3rem;margin:.2rem 0 .8rem}h2{font-size:1rem;margin:1.2rem 0 .4rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.8rem;margin-bottom:.8rem}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.6rem;cursor:pointer}
+.who button[aria-pressed="true"]{border:2px solid var(--c);font-weight:700}
+input{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.4rem;width:100%;box-sizing:border-box}
+.big{font-size:1.8rem;font-weight:700;color:var(--c)}.mut{color:var(--mut);font-size:.9rem}
+.row{display:flex;gap:.6rem;width:100%;text-align:left;margin-bottom:.3rem;align-items:center}
+.row span:nth-child(2){flex:1}.row.on{border-color:var(--c)}.row.on span:first-child{color:var(--c);font-weight:700}
+svg{width:100%;max-height:22rem}
+</style></head><body><main>
+<h1>Grabnik → Kraków na orbitreku</h1>
+<div class="who"><button id="a"></button><button id="b"></button></div>
+<div class="card"><label class="mut">Imię<input id="name" maxlength="20"></label>
+<div class="big" id="km"></div><div id="next"></div><div class="mut" id="status">Wczytywanie zapisów…</div></div>
+<div class="card"><svg id="map" viewBox="0 0 400 380" role="img" aria-label="Uproszczona mapa Polski z trasą"></svg></div>
+<div id="list"></div>
+</main>
+<script>
+const S="Woszczele 7,Ełk 8,Nowa Wieś Ełcka 5,Prostki 9,Grajewo 10,Wojewodzin 9,Szczuczyn 8,Niedźwiadna 5,Grabowo 9,Stawiski 9,Kisielnica 10,Łomża 8,Konarzyce 6,Chomentowo 6,Śniadowo 5,Szumowo 10,Prosienica 10,Ostrów Mazowiecka 9,Jelonki 8,Poręba 9,Turzyn 10,Wyszków 8,Lucynów 7,Niegów 8,Wola Rasztowska 9,Radzymin 8,Marki 10,Warszawa Targówek 8,Warszawa Centrum 9,Warszawa Okęcie 8,Janki 7,Wólka Kosowska 7,Tarczyn 10,Przęsławice 7,Grójec 7,Lipie 10,Promna 9,Białobrzegi 6,Sucha 8,Jedlińsk 10,Wielogóra 6,Radom 7,Kosów 8,Orońsko 7,Chronówek 5,Szydłowiec 9,Barak 6,Skarżysko-Kamienna 8,Suchedniów 9,Łączna 8,Wiśniówka 10,Kielce 10,Słowik 7,Chęciny 8,Tokarnia 6,Brzegi 7,Jędrzejów 10,Mierzwin 9,Wodzisław 8,Moczydło 7,Książ Wielki 8,Antolka 5,Miechów 8,Szczepanowice 7,Słomniki 8,Michałowice 10,Węgrzce 5,Kraków – Rynek 9".split(",").map((s,i)=>{const j=s.lastIndexOf(" ");return{id:i+1,n:s.slice(0,j),k:+s.slice(j+1)}});
+const W=[[0,53.86,22.21],[15,53.83,22.36],[39,53.65,22.46],[97,53.18,22.06],[143,52.8,21.9],[178,52.59,21.46],[237,52.23,21.01],[283,51.87,20.87],[339,51.4,21.15],[382,51.11,20.87],[419,50.87,20.63],[457,50.64,20.3],[502,50.36,20.03],[541,50.06,19.94]];
+const PL=[[53.9,14.2],[54.8,18.3],[54.35,19.6],[54.4,22.8],[53.9,23.5],[52.7,23.9],[52.1,23.2],[50.8,24.1],[49.1,22.8],[49.2,19.8],[50.0,18.0],[50.8,16.0],[50.9,14.8],[52.3,14.6]];
+const xy=(la,lo)=>[((lo-14)*37.5+10).toFixed(1),((55-la)*61+5).toFixed(1)];
+const $=id=>document.getElementById(id);
+let me="a",done={},names={a:"Osoba 1",b:"Osoba 2"},db=null,ready=false;
+try{me=localStorage.getItem("kto")==="b"?"b":"a"}catch(e){}
+function local(save){try{if(save)localStorage.setItem("orb",JSON.stringify({done,names}));else{const v=JSON.parse(localStorage.getItem("orb"));if(v){done=v.done||{};Object.assign(names,v.names)}}}catch(e){if(save)$("status").textContent="Nie udało się zapisać na tym urządzeniu."}}
+function pos(km){for(let i=1;i<W.length;i++){const p=W[i-1],q=W[i];if(km<=q[0]){const t=(km-p[0])/(q[0]-p[0]);return xy(p[1]+t*(q[1]-p[1]),p[2]+t*(q[2]-p[2]))}}return xy(W.at(-1)[1],W.at(-1)[2])}
+const total=p=>S.reduce((s,o)=>s+(done[p+"-"+o.id]?o.k:0),0);
+function draw(){
+ document.documentElement.style.setProperty("--c","var(--"+me+")");
+ for(const p of["a","b"]){$(p).textContent=names[p]+" · "+total(p)+" km";$(p).setAttribute("aria-pressed",p===me)}
+ if(document.activeElement!==$("name"))$("name").value=names[me];
+ const km=total(me),nx=S.find(o=>!done[me+"-"+o.id]);
+ $("km").textContent=km+" / 541 km ("+Math.round(km/541*100)+"%)";
+ $("next").textContent=nx?"Następny cel: "+nx.n+" ("+nx.k+" km)":"Kraków zdobyty!";
+ const line=W.map(w=>xy(w[1],w[2]).join(",")).join(" ");
+ let h='<polygon points="'+PL.map(c=>xy(...c).join(",")).join(" ")+'" fill="none" stroke="var(--mut)"/><polyline points="'+line+'" fill="none" stroke="var(--line)" stroke-width="5"/>';
+ for(const[c,la,lo]of[["Grabnik",53.86,22.21],["Warszawa",52.23,21.01],["Kraków",50.06,19.94]]){const[x,y]=xy(la,lo);h+='<circle cx="'+x+'" cy="'+y+'" r="3" fill="var(--tx)"/><text x="'+(x-8)+'" y="'+y+'" text-anchor="end" font-size="13" fill="var(--tx)">'+c+'</text>'}
+ for(const[p,r]of[["a",9],["b",5]]){const[x,y]=pos(total(p));h+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="var(--'+p+')"/>'}
+ $("map").innerHTML=h;
+ let sum=0;for(const o of S){const on=!!done[me+"-"+o.id];o.el.classList.toggle("on",on);o.el.setAttribute("aria-pressed",on);o.el.firstChild.textContent=on?"✓":o.id}
+}
+let sum=0;for(const o of S){sum+=o.k;const b=document.createElement("button");b.className="row";b.disabled=true;
+ for(const t of[o.id,o.n,o.k+" km · razem "+sum]){const s=document.createElement("span");s.textContent=t;b.append(s)}
+ b.lastChild.className="mut";b.onclick=()=>toggle(me+"-"+o.id);o.el=b;$("list").append(b)}
+async function toggle(key){const was=done[key];if(was)delete done[key];else done[key]=true;draw();
+ if(!db){local(true);return}
+ try{const d=db.doc("odcinki/"+key);if(was)await d.delete();else await d.set({done:true})}catch(e){if(was)done[key]=true;else delete done[key];draw();$("status").textContent="Nie udało się zapisać. Sprawdź połączenie i uprawnienia."}}
+for(const p of["a","b"])$(p).onclick=()=>{me=p;try{localStorage.setItem("kto",p)}catch(e){}$("name").blur();draw()};
+$("name").onchange=async e=>{const p=me,v=e.target.value.trim()||names[p];names[p]=v;draw();if(!db){local(true);return}try{await db.doc("osoby/"+p).set({name:v})}catch(x){$("status").textContent="Nie udało się zapisać imienia."}};
+function start(text){ready=true;$("status").textContent=text;for(const o of S)o.el.disabled=false;draw()}
+$("name").disabled=true;draw();
+(async()=>{
+ try{db=window.claude?await window.claude.use("db"):null}catch(e){db=null}
+ if(!db){local(false);$("name").disabled=false;start("Zapis tylko na tym urządzeniu.");return}
+ const timer=setTimeout(()=>{if(!ready)$("status").textContent="Nie można wczytać zapisów. Spróbuj otworzyć stronę ponownie."},10000);
+ const fail=()=>{$("status").textContent="Błąd synchronizacji. Otwórz stronę ponownie."};
+ db.collection("odcinki").onSnapshot(s=>{done={};for(const d of s.docs)done[d.id]=true;clearTimeout(timer);start("Zapisy synchronizowane.")},fail);
+ db.collection("osoby").onSnapshot(s=>{for(const d of s.docs)if(d.id in names)names[d.id]=String(d.data().name);$("name").disabled=false;draw()},fail);
+})();
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js")</script></body></html>
